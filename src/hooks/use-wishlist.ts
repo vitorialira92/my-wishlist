@@ -9,7 +9,7 @@ const POLL_MS = 30_000
  * Mantém a vitrine atualizada para todos: busca o estado no servidor a cada
  * 30 s (só com a aba visível), ao voltar para a aba e logo após uma reserva.
  */
-export function useWishlist(initial: WishlistPayload) {
+export function useWishlist(initial: WishlistPayload, endpoint = '/api/wishlist') {
   const [data, setData] = useState(initial)
   const [refreshing, setRefreshing] = useState(false)
   const inFlight = useRef(false)
@@ -19,7 +19,12 @@ export function useWishlist(initial: WishlistPayload) {
     inFlight.current = true
     setRefreshing(true)
     try {
-      const res = await fetch('/api/wishlist', { cache: 'no-store' })
+      const res = await fetch(endpoint, { cache: 'no-store' })
+      // lista privada cuja senha mudou ou que foi desativada: volta para a tela de senha
+      if (res.status === 401 || res.status === 404) {
+        window.location.reload()
+        return
+      }
       if (res.ok) {
         const json = (await res.json()) as { ok: boolean; wishlist?: WishlistPayload }
         if (json.ok && json.wishlist) setData(json.wishlist)
@@ -30,7 +35,7 @@ export function useWishlist(initial: WishlistPayload) {
       inFlight.current = false
       setRefreshing(false)
     }
-  }, [])
+  }, [endpoint])
 
   useEffect(() => {
     const tick = () => {

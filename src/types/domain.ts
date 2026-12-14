@@ -33,6 +33,8 @@ export interface ProductLink {
 
 export interface Product {
   id: string
+  /** null = lista principal (pública) */
+  listId: string | null
   categoryId: string | null
   subcategoryId: string | null
   name: string
@@ -95,6 +97,27 @@ export interface DeliveryAddress {
   instructions: string
 }
 
+/** Lista privada, acessada por /private-list/<slug> com senha. */
+export interface PrivateList {
+  id: string
+  slug: string
+  name: string
+  title: string
+  subtitle: string
+  occasion: string
+  intro: string
+  isActive: boolean
+  passwordVersion: number
+  position: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PrivateListSummary extends PrivateList {
+  products: number
+  purchased: number
+}
+
 export interface Buyer {
   id: string
   name: string
@@ -111,6 +134,7 @@ export interface ReservationRecord {
   productId: string
   productName: string
   productImageUrl: string | null
+  listName: string | null
   buyerId: string
   buyerName: string
   createdAt: string

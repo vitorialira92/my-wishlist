@@ -51,7 +51,18 @@ function IconButton({
   )
 }
 
-export function ProductList({ products, categories }: { products: Product[]; categories: Category[] }) {
+export function ProductList({
+  products,
+  categories,
+  reorderable = true,
+  listNames,
+}: {
+  products: Product[]
+  categories: Category[]
+  reorderable?: boolean
+  /** presente só na visão "Todas": mostra em qual lista está cada produto */
+  listNames?: Record<string, string>
+}) {
   const { run, isPending } = useAdminAction()
   const [query, setQuery] = useState('')
   const [toDelete, setToDelete] = useState<Product | null>(null)
@@ -74,7 +85,7 @@ export function ProductList({ products, categories }: { products: Product[]; cat
   if (products.length === 0) {
     return (
       <div className="border border-dashed border-sand px-6 py-16 text-center">
-        <p className="font-serif text-3xl">Nenhum produto ainda</p>
+        <p className="font-serif text-3xl">Nenhum produto nesta lista</p>
         <p className="mt-2 text-[15px] text-taupe">Comece pelo primeiro presente; dá para importar vários de uma vez em Backup.</p>
         <Link href="/admin/produtos/novo" className="mt-6 inline-block text-[15px] font-medium underline underline-offset-4">
           Cadastrar produto
@@ -97,6 +108,7 @@ export function ProductList({ products, categories }: { products: Product[]; cat
         />
       </label>
       {query ? <p className="mb-3 text-[13px] text-stone">Reordenação desativada enquanto o filtro estiver ativo.</p> : null}
+      {!reorderable ? <p className="mb-3 text-[13px] text-stone">Para reordenar, escolha uma lista específica nas abas acima.</p> : null}
 
       <ul className="divide-y divide-sand border-y border-sand">
         {filtered.map((p, index) => {
@@ -117,6 +129,7 @@ export function ProductList({ products, categories }: { products: Product[]; cat
                     {[names.get(p.categoryId ?? ''), names.get(p.subcategoryId ?? '')].filter(Boolean).join(' / ') || 'Sem categoria'}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {listNames ? <Badge tone="neutral">{p.listId ? `Privada: ${listNames[p.listId] ?? '—'}` : 'Principal'}</Badge> : null}
                     {p.reservedAt ? <Badge tone="wine">Comprado</Badge> : p.status === 'unavailable' ? <Badge tone="muted">Indisponível</Badge> : <Badge tone="sage">Disponível</Badge>}
                     <Badge tone="neutral">
                       {p.links.length} {p.links.length === 1 ? 'loja' : 'lojas'}
@@ -134,12 +147,12 @@ export function ProductList({ products, categories }: { products: Product[]; cat
               </div>
 
               <div className="-ml-2 flex flex-wrap items-center sm:ml-0">
-                <IconButton label="Mover para cima" disabled={Boolean(query) || index === 0} busy={isPending(`up-${p.id}`)} onClick={() => run(`up-${p.id}`, () => moveProductAction(p.id, 'up'))}>
+                <IconButton label="Mover para cima" disabled={!reorderable || Boolean(query) || index === 0} busy={isPending(`up-${p.id}`)} onClick={() => run(`up-${p.id}`, () => moveProductAction(p.id, 'up'))}>
                   <ArrowUp className="h-4 w-4" />
                 </IconButton>
                 <IconButton
                   label="Mover para baixo"
-                  disabled={Boolean(query) || index === filtered.length - 1}
+                  disabled={!reorderable || Boolean(query) || index === filtered.length - 1}
                   busy={isPending(`down-${p.id}`)}
                   onClick={() => run(`down-${p.id}`, () => moveProductAction(p.id, 'down'))}
                 >

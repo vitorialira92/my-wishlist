@@ -30,6 +30,12 @@ const ACTIONS: Record<string, string> = {
   'price.manual': 'Preço manual alterado',
   'import.products': 'Importação de produtos',
   'export.downloaded': 'Exportação baixada',
+  'list.created': 'Lista privada criada',
+  'list.updated': 'Lista privada editada',
+  'list.password_changed': 'Senha de lista privada trocada',
+  'list.activated': 'Lista privada reativada',
+  'list.deactivated': 'Lista privada desativada',
+  'list.deleted': 'Lista privada excluída',
   'admin.login': 'Acesso ao painel',
 }
 

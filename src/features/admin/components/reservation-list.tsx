@@ -55,7 +55,10 @@ export function ReservationList({ reservations }: { reservations: ReservationRec
             <tbody className="divide-y divide-sand">
               {list.map((r) => (
                 <tr key={r.id} className={r.releasedAt ? 'text-stone' : ''}>
-                  <td className="py-3 pr-3 font-medium">{r.productName}</td>
+                  <td className="py-3 pr-3">
+                    <span className="font-medium">{r.productName}</span>
+                    {r.listName ? <span className="block text-[12px] text-stone">Lista privada: {r.listName}</span> : null}
+                  </td>
                   <td className="py-3 pr-3">{r.buyerName}</td>
                   <td className="py-3 pr-3 tabular">{formatDateTime(r.createdAt)}</td>
                   <td className="py-3 pr-3">

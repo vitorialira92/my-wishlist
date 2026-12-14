@@ -9,6 +9,7 @@ import { listCategories } from './catalog.service'
 import { listProducts } from './products.service'
 import { listBuyers } from './buyers.service'
 import { listReservations } from './reservations.service'
+import { listPrivateLists } from './lists.service'
 import { logAudit } from './audit.service'
 
 export type ExportKind = 'products' | 'buyers' | 'purchases' | 'links' | 'backup'
@@ -17,12 +18,14 @@ export async function buildExport(kind: ExportKind): Promise<{ filename: string;
   const stamp = new Date().toISOString().slice(0, 10)
   switch (kind) {
     case 'products': {
-      const [products, categories] = await Promise.all([listProducts(), listCategories()])
+      const [products, categories, lists] = await Promise.all([listProducts(), listCategories(), listPrivateLists()])
       const cat = new Map(categories.map((c) => [c.id, c.name]))
+      const listName = new Map(lists.map((l) => [l.id, l.name]))
       const sub = new Map(categories.flatMap((c) => c.subcategories.map((s) => [s.id, s.name] as const)))
       const body = toCsv(products, [
         { header: 'id', value: (p) => p.id },
         { header: 'nome', value: (p) => p.name },
+        { header: 'lista', value: (p) => (p.listId ? listName.get(p.listId) : '') },
         { header: 'descricao', value: (p) => p.description },
         { header: 'categoria', value: (p) => (p.categoryId ? cat.get(p.categoryId) : '') },
         { header: 'subcategoria', value: (p) => (p.subcategoryId ? sub.get(p.subcategoryId) : '') },
@@ -80,6 +83,7 @@ export async function buildExport(kind: ExportKind): Promise<{ filename: string;
       const tables = [
         'settings',
         'delivery_address',
+        'lists',
         'categories',
         'subcategories',
         'products',
@@ -93,7 +97,7 @@ export async function buildExport(kind: ExportKind): Promise<{ filename: string;
         format: 'my-wishlist-backup',
         version: 1,
         exportedAt: new Date().toISOString(),
-        note: 'Códigos de compradores aparecem apenas como hash e cifrados (exigem CODE_ENCRYPTION_KEY).',
+        note: 'Códigos de compradores aparecem apenas como hash e cifrados (exigem CODE_ENCRYPTION_KEY). Senhas das listas privadas aparecem só como hash.',
       }
       for (const t of tables) {
         const { data, error } = await db.from(t).select('*').limit(10000)
@@ -110,11 +114,12 @@ export async function buildExport(kind: ExportKind): Promise<{ filename: string;
 }
 
 export async function previewProductImport(csvText: string): Promise<ImportPreview> {
-  const [products, categories] = await Promise.all([listProducts(), listCategories()])
+  const [products, categories, lists] = await Promise.all([listProducts(), listCategories(), listPrivateLists()])
   return buildImportPreview(
     csvText,
-    products.map((p) => ({ id: p.id, name: p.name })),
+    products.map((p) => ({ id: p.id, name: p.name, listId: p.listId })),
     categories,
+    lists,
   )
 }
 
@@ -169,6 +174,7 @@ export async function applyProductImport(
     const categoryId = d.category ? await ensureCategory(d.category) : null
     const subcategoryId = categoryId && d.subcategory ? await ensureSubcategory(categoryId, d.subcategory) : null
     const columns = {
+      list_id: row.listId,
       name: d.name,
       description: d.description,
       image_url: d.image_url,

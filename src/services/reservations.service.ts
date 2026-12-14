@@ -118,7 +118,12 @@ interface ReservationRow {
   created_at: string
   released_at: string | null
   released_reason: string | null
-  products: { name: string; image_url: string | null; product_links: { store: StoreId; url: string }[] } | null
+  products: {
+    name: string
+    image_url: string | null
+    lists: { name: string } | null
+    product_links: { store: StoreId; url: string }[]
+  } | null
   buyers: { name: string } | null
 }
 
@@ -126,7 +131,7 @@ export async function listReservations(includeReleased = true): Promise<Reservat
   let q = getDb()
     .from('reservations')
     .select(
-      'id, product_id, buyer_id, created_at, released_at, released_reason, products(name, image_url, product_links(store, url)), buyers(name)',
+      'id, product_id, buyer_id, created_at, released_at, released_reason, products(name, image_url, lists(name), product_links(store, url)), buyers(name)',
     )
     .order('created_at', { ascending: false })
     .limit(500)
@@ -138,6 +143,7 @@ export async function listReservations(includeReleased = true): Promise<Reservat
     productId: r.product_id,
     productName: r.products?.name ?? 'Produto removido',
     productImageUrl: r.products?.image_url ?? null,
+    listName: r.products?.lists?.name ?? null,
     buyerId: r.buyer_id,
     buyerName: r.buyers?.name ?? '—',
     createdAt: r.created_at,

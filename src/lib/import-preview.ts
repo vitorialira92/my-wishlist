@@ -24,11 +24,19 @@ const HEADER_ALIASES: Record<string, keyof ImportRow> = {
   status: 'status',
   links: 'links',
   link: 'links',
+  lista: 'list',
+  list: 'list',
 }
 
 export interface ExistingProductRef {
   id: string
   name: string
+  listId?: string | null
+}
+export interface ListRef {
+  id: string
+  name: string
+  slug: string
 }
 export interface CategoryRef {
   id: string
@@ -41,6 +49,8 @@ export interface PreviewRow {
   ok: boolean
   errors: string[]
   data: ImportRow | null
+  /** lista de destino (null = lista principal) */
+  listId: string | null
   duplicateOf: string | null
   newCategory: boolean
   newSubcategory: boolean
@@ -58,6 +68,7 @@ export function buildImportPreview(
   csvText: string,
   existing: ExistingProductRef[],
   categories: CategoryRef[],
+  lists: ListRef[] = [],
 ): ImportPreview {
   const parsed = parseCsv(csvText)
   const fileErrors = [...parsed.errors]
@@ -65,7 +76,13 @@ export function buildImportPreview(
   if (!mappedHeaders.includes('name')) fileErrors.push('O arquivo precisa ter a coluna "nome".')
   if (parsed.rows.length > MAX_IMPORT_ROWS) fileErrors.push(`Máximo de ${MAX_IMPORT_ROWS} linhas por importação.`)
 
-  const byName = new Map(existing.map((p) => [normalizeText(p.name), p.id]))
+  const keyOf = (listId: string | null | undefined, name: string) => `${listId ?? 'main'}::${normalizeText(name)}`
+  const byName = new Map(existing.map((p) => [keyOf(p.listId, p.name), p.id]))
+  const listByRef = new Map<string, string>()
+  for (const l of lists) {
+    listByRef.set(normalizeText(l.name), l.id)
+    listByRef.set(l.slug.toLowerCase(), l.id)
+  }
   const catByName = new Map(categories.map((c) => [normalizeText(c.name), c]))
   const seenInFile = new Set<string>()
   const newCategories = new Set<string>()
@@ -84,14 +101,20 @@ export function buildImportPreview(
         ok: false,
         errors: result.error.issues.map((e) => `${e.path.join('.') || 'linha'}: ${e.message}`),
         data: null,
+        listId: null,
         duplicateOf: null,
         newCategory: false,
         newSubcategory: false,
       }
     }
     const data = result.data
-    const key = normalizeText(data.name)
     const errors: string[] = []
+    let listId: string | null = null
+    if (data.list && !['principal', 'lista principal', 'publica', 'main'].includes(normalizeText(data.list))) {
+      listId = listByRef.get(normalizeText(data.list)) ?? listByRef.get(data.list.toLowerCase()) ?? null
+      if (!listId) errors.push(`Lista "${data.list}" não encontrada. Crie a lista antes ou deixe a coluna vazia.`)
+    }
+    const key = keyOf(listId, data.name)
     if (seenInFile.has(key)) errors.push('Nome repetido dentro do próprio arquivo.')
     seenInFile.add(key)
     if (data.subcategory && !data.category) errors.push('Subcategoria informada sem categoria.')
@@ -107,6 +130,7 @@ export function buildImportPreview(
       ok: errors.length === 0,
       errors,
       data,
+      listId,
       duplicateOf: byName.get(key) ?? null,
       newCategory,
       newSubcategory,

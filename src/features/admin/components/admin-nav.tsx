@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Gift,
   LayoutDashboard,
+  LockKeyhole,
   LogOut,
   MapPin,
   Receipt,
@@ -19,6 +20,7 @@ import { cn } from '@/lib/cn'
 const LINKS = [
   { href: '/admin', label: 'Visão geral', icon: LayoutDashboard },
   { href: '/admin/produtos', label: 'Produtos', icon: Gift },
+  { href: '/admin/listas', label: 'Listas privadas', icon: LockKeyhole },
   { href: '/admin/categorias', label: 'Categorias', icon: Tags },
   { href: '/admin/compradores', label: 'Compradores', icon: Users },
   { href: '/admin/compras', label: 'Compras', icon: Receipt },

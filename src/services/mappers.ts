@@ -37,6 +37,7 @@ export interface LinkRow {
 }
 export interface ProductRow {
   id: string
+  list_id: string | null
   category_id: string | null
   subcategory_id: string | null
   name: string
@@ -114,6 +115,7 @@ export function mapLink(row: LinkRow): ProductLink {
 export function mapProduct(row: ProductRow): Product {
   return {
     id: row.id,
+    listId: row.list_id ?? null,
     categoryId: row.category_id,
     subcategoryId: row.subcategory_id,
     name: row.name,
@@ -194,4 +196,4 @@ export function mapAudit(row: AuditRow): AuditLog {
 }
 
 export const PRODUCT_SELECT =
-  'id, category_id, subcategory_id, name, description, image_url, reference_price, status, position, reserved_at, created_at, updated_at, product_links(id, product_id, store, url, current_price, previous_price, availability, price_updated_at, position)'
+  'id, list_id, category_id, subcategory_id, name, description, image_url, reference_price, status, position, reserved_at, created_at, updated_at, product_links(id, product_id, store, url, current_price, previous_price, availability, price_updated_at, position)'

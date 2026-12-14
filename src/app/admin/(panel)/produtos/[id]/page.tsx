@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 import { getProduct } from '@/services/products.service'
 import { listCategories } from '@/services/catalog.service'
+import { listPrivateLists } from '@/services/lists.service'
 import { getPriceHistory } from '@/services/prices.service'
 import { PageHeader, Panel } from '@/features/admin/components/page-header'
 import { ProductForm } from '@/features/admin/components/product-form'
@@ -15,15 +16,15 @@ export const dynamic = 'force-dynamic'
 export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!z.uuid().safeParse(id).success) notFound()
-  const [product, categories, history] = await Promise.all([getProduct(id), listCategories(), getPriceHistory(id)])
+  const [product, categories, history, lists] = await Promise.all([getProduct(id), listCategories(), getPriceHistory(id), listPrivateLists()])
   if (!product) notFound()
   const linkStore = new Map(product.links.map((l) => [l.id, l.store]))
-  const formKey = [product.updatedAt, ...product.links.map((l) => `${l.id}:${l.priceUpdatedAt}:${l.availability}`)].join('|')
+  const formKey = [product.updatedAt, ...product.links.map((l) => `${l.id}:${l.priceUpdatedAt}:${l.availability}`), product.listId ?? 'main'].join('|')
 
   return (
     <>
       <PageHeader title={product.name} description={`Cadastrado em ${formatDateTime(product.createdAt)}. Última alteração em ${formatDateTime(product.updatedAt)}.`} />
-      <ProductForm key={formKey} product={product} categories={categories} />
+      <ProductForm key={formKey} product={product} categories={categories} lists={lists} />
       <div className="mt-10">
         <Panel title="Histórico de preços">
           {history.length === 0 ? (

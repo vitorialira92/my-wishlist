@@ -17,8 +17,8 @@ function countLabel(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-export function WishlistView({ initial }: { initial: WishlistPayload }) {
-  const { data, refresh, markReserved } = useWishlist(initial)
+export function WishlistView({ initial, endpoint }: { initial: WishlistPayload; endpoint?: string }) {
+  const { data, refresh, markReserved } = useWishlist(initial, endpoint)
   const { settings, categories, products, stats } = data
   const [filters, setFilters] = useState<FilterState>(() => emptyFilters(settings.defaultSort))
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -72,7 +72,11 @@ export function WishlistView({ initial }: { initial: WishlistPayload }) {
         </h1>
 
         <div className="mt-7 grid gap-6 border-b border-sand pb-9 sm:mt-10 md:grid-cols-[1.1fr_1fr] md:gap-14">
-          <p className="font-serif text-[24px] leading-[1.2] text-balance sm:text-[30px]">{settings.subtitle}</p>
+          {settings.subtitle ? (
+            <p className="font-serif text-[24px] leading-[1.2] text-balance sm:text-[30px]">{settings.subtitle}</p>
+          ) : (
+            <span aria-hidden className="hidden md:block" />
+          )}
           <div className="flex flex-col gap-4">
             {settings.intro ? <p className="max-w-[62ch] text-[15px] leading-[1.7] text-taupe text-pretty">{settings.intro}</p> : null}
             <p className="text-[15px]" aria-live="polite">

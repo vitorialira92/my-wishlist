@@ -66,6 +66,7 @@ export const linkInputSchema = z.object({
 export type LinkInput = z.infer<typeof linkInputSchema>
 
 export const productInputSchema = z.object({
+  listId: optionalUuid,
   name: requiredText(160, 'Nome'),
   description: optionalText(2000, 'Descrição'),
   imageUrl,
@@ -76,6 +77,35 @@ export const productInputSchema = z.object({
   links: z.array(linkInputSchema).max(10, { error: 'No máximo 10 links por produto' }).default([]),
 })
 export type ProductInput = z.infer<typeof productInputSchema>
+
+// ---------------- Listas privadas ----------------
+const listSlug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v === '' || /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(v), {
+    error: 'Use de 3 a 60 letras minúsculas, números ou hífens (sem acento e sem espaço)',
+  })
+  .optional()
+  .transform((v) => (v ? v : null))
+
+const listPassword = z
+  .string({ error: 'Informe a senha' })
+  .min(6, { error: 'A senha precisa ter pelo menos 6 caracteres' })
+  .max(100, { error: 'Senha longa demais' })
+
+export const listTextsSchema = z.object({
+  name: requiredText(80, 'Nome interno'),
+  title: requiredText(80, 'Título'),
+  subtitle: trimmed(160, 'Subtítulo'),
+  occasion: trimmed(80, 'Ocasião'),
+  intro: trimmed(800, 'Texto de apresentação'),
+  slug: listSlug,
+})
+
+export const listCreateSchema = listTextsSchema.extend({ password: listPassword })
+export const listPasswordSchema = z.object({ password: listPassword })
+export const listUnlockSchema = z.object({ password: z.string().min(1, { error: 'Digite a senha' }).max(200) })
 
 // ---------------- Categorias ----------------
 export const categoryInputSchema = z.object({ name: requiredText(80, 'Nome') })
@@ -141,6 +171,7 @@ export const adminLoginSchema = z.object({
 // ---------------- Importação CSV ----------------
 export const importRowSchema = z.object({
   name: requiredText(160, 'nome'),
+  list: optionalText(80, 'lista'),
   description: optionalText(2000, 'descricao'),
   image_url: imageUrl,
   category: optionalText(80, 'categoria'),

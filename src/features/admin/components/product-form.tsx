@@ -42,12 +42,29 @@ function Section({ title, description, children }: { title: string; description?
   )
 }
 
-export function ProductForm({ product, categories }: { product: Product | null; categories: Category[] }) {
+interface ListOption {
+  id: string
+  name: string
+  isActive: boolean
+}
+
+export function ProductForm({
+  product,
+  categories,
+  lists = [],
+  defaultListId = null,
+}: {
+  product: Product | null
+  categories: Category[]
+  lists?: ListOption[]
+  defaultListId?: string | null
+}) {
   const router = useRouter()
   const { run, isPending } = useAdminAction()
   const [name, setName] = useState(product?.name ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? '')
+  const [listId, setListId] = useState(product ? (product.listId ?? '') : (defaultListId ?? ''))
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? '')
   const [subcategoryId, setSubcategoryId] = useState(product?.subcategoryId ?? '')
   const [referencePrice, setReferencePrice] = useState(toText(product?.referencePrice))
@@ -84,6 +101,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
       name,
       description,
       imageUrl,
+      listId: listId || null,
       categoryId: categoryId || null,
       subcategoryId: subcategoryId || null,
       referencePrice,
@@ -122,6 +140,24 @@ export function ProductForm({ product, categories }: { product: Product | null; 
             <ProductImage key={imageUrl} src={imageUrl.startsWith('https://') ? imageUrl : null} alt="" className="p-2" />
           </div>
         </div>
+      </Section>
+
+      <Section
+        title="Lista"
+        description="A lista principal é aberta para quem tem o link. As listas privadas pedem senha."
+      >
+        <Field label="Em qual lista este presente aparece" error={err('listId')}>
+          {(p) => (
+            <Select {...p} value={listId} onChange={(e) => setListId(e.target.value)}>
+              <option value="">Lista principal (pública)</option>
+              {lists.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name} (privada{l.isActive ? '' : ', desativada'})
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       </Section>
 
       <Section title="Categoria">

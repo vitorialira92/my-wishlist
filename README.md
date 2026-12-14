@@ -4,7 +4,8 @@ Wishlist pessoal para aniversário e Natal, com visual editorial, reservas sem d
 
 - **Visitantes** navegam, buscam e filtram os presentes.
 - **Compradores cadastrados** usam um código de 6 caracteres para marcar um presente como comprado e ver o endereço de entrega.
-- **A administradora** gerencia produtos, categorias, compradores, compras, endereço, preços e backups em `/admin`.
+- **A administradora** gerencia produtos, categorias, compradores, compras, endereço, preços, listas privadas e backups em `/admin`.
+- **Listas privadas** ficam em `/private-list/<endereço>` e só abrem com senha. A lista principal continua aberta para quem tem o link.
 
 Stack: Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · Supabase (Postgres) · Vercel · Zod · Lucide · Radix Dialog · Vitest.
 
@@ -17,6 +18,7 @@ Stack: Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · Supabas
 3. [Configurar o Supabase](#3-configurar-o-supabase)
 4. [Deploy na Vercel](#4-deploy-na-vercel)
 5. [Acesso administrativo e compradores](#5-acesso-administrativo-e-compradores)
+   - [Listas privadas](#listas-privadas)
 6. [Preços](#6-preços)
 7. [Backup, exportação e importação](#7-backup-exportação-e-importação)
 8. [Variáveis de ambiente](#8-variáveis-de-ambiente)
@@ -67,12 +69,12 @@ npm run check                # typecheck + lint + testes + build
    - Deixe a **Data API** ligada com o schema `public` exposto (padrão).
    - Nunca coloque essa chave em variáveis `NEXT_PUBLIC_*`.
 3. Rode as migrations, **em ordem**. Escolha uma forma:
-   - **SQL Editor (mais simples):** cole e execute, nesta ordem, `20261210000000_init.sql`, `20261210000100_seed.sql` e `20261211000000_manual_prices.sql` (todos em `supabase/migrations/`).
+   - **SQL Editor (mais simples):** cole e execute, nesta ordem, `20261210000000_init.sql`, `20261210000100_seed.sql`, `20261211000000_manual_prices.sql` e `20261214000000_private_lists.sql` (todos em `supabase/migrations/`).
    - **Supabase CLI:** pegue a connection string em **Project Settings › Database** (modo *Session pooler*) e rode:
      ```bash
      npx supabase@latest db push --db-url "postgresql://postgres.<ref>:<SENHA>@aws-0-<regiao>.pooler.supabase.com:5432/postgres"
      ```
-4. Confira: em **Table Editor** devem aparecer 11 tabelas, todas com o selo **RLS enabled**, e 5 categorias iniciais.
+4. Confira: em **Table Editor** devem aparecer 12 tabelas, todas com o selo **RLS enabled**, e 5 categorias iniciais.
 
 O seed cria apenas a linha de configurações, o endereço vazio e categorias de exemplo (editáveis ou removíveis no painel).
 
@@ -118,6 +120,23 @@ git push -u origin main
 - **Excluir** só é permitido para quem não tem compras; caso contrário, desative.
 
 **Compras** (Admin › Compras): mostra produto, comprador, data e links. **Desfazer** pede confirmação e motivo opcional, devolve o presente à vitrine e registra a ação na auditoria. O comprador não consegue desfazer sozinho.
+
+### Listas privadas
+
+Em **Admin › Listas privadas**:
+- **Nova lista privada:** nome interno, textos da página (título, subtítulo, ocasião, apresentação), endereço opcional e senha (mínimo 6 caracteres). Sem endereço escolhido, o sistema gera um difícil de adivinhar, como `/private-list/k7m2p9x4qahd`. Ao criar, aparecem botões para copiar o link e um convite com a senha.
+- **Pôr presentes na lista:** no cadastro do produto, seção **Lista**. Em **Produtos**, as abas separam a lista principal, cada lista privada e “Todas”; o botão “Novo produto” já vem com a lista da aba aberta.
+- **Trocar senha:** quem já tinha aberto a lista precisa digitar a nova.
+- **Desativar:** o link para de funcionar na hora, inclusive para quem já tinha a senha. **Reativar** devolve o acesso.
+- **Excluir:** só para listas vazias. Mova ou exclua os produtos antes.
+
+Como funciona por dentro:
+- A senha é guardada só como hash (scrypt). Ela não pode ser vista depois de criada; se esquecer, defina outra.
+- Quem acerta a senha recebe um cookie de acesso por 30 dias, válido só para aquela lista e aquela senha.
+- Tentativas erradas têm limite: 8 a cada 15 minutos por conexão de internet e 60 por hora por lista.
+- A tela de senha não mostra nome, ocasião nem presentes da lista.
+- Compradores, códigos e endereço de entrega são os mesmos da lista principal. Marcar comprado funciona igual (aviso, código e reserva atômica), e só quem abriu a lista com a senha consegue marcar um presente dela.
+- Produtos de listas privadas nunca aparecem na lista principal nem na API pública. A lista privada mostra no filtro só as categorias que ela usa.
 
 ---
 
@@ -171,7 +190,8 @@ Gere os segredos com `npm run secrets:generate`.
 ```
 src/
   app/                      rotas (App Router)
-    page.tsx                vitrine pública
+    page.tsx                vitrine pública (lista principal)
+    private-list/[slug]/    lista privada com senha
     admin/login/            login da administradora
     admin/(panel)/          painel: produtos, categorias, compradores, compras, endereço, backup, configurações
     api/                    rotas serverless (wishlist, reservas, endereço, login, export, health)
@@ -194,13 +214,13 @@ scripts/generate-secrets.mjs
 ## 10. Testes e verificação
 
 ```bash
-npm test          # 56 testes: auth, sessão, permissões, reserva, duplicidade, cancelamento, rate limit, validação, filtros
+npm test          # 68 testes: auth, sessão, permissões, reserva, duplicidade, cancelamento, rate limit, validação, filtros, listas privadas
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-Os testes de banco (`tests/sql.test.ts`) aplicam as migrations reais num Postgres em memória (PGlite) e verificam reserva atômica, índice único, liberação, RLS e ausência de privilégios para `anon`.
+Os testes de banco (`tests/sql.test.ts` e `tests/private-lists.test.ts`) aplicam as migrations reais num Postgres em memória (PGlite) e verificam reserva atômica, índice único, liberação, RLS e ausência de privilégios para `anon`.
 
 O projeto também foi validado ponta a ponta contra Postgres 16 + PostgREST (o mesmo motor da API do Supabase): 6 requisições simultâneas para o mesmo presente resultaram em exatamente 1 reserva e 5 recusas.
 

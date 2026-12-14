@@ -8,12 +8,14 @@ import { mapProduct, PRODUCT_SELECT, type ProductRow } from './mappers'
 import { recordPrice } from './prices.service'
 import { logAudit } from './audit.service'
 
-export async function listProducts(): Promise<Product[]> {
-  const { data, error } = await getDb()
-    .from('products')
-    .select(PRODUCT_SELECT)
-    .order('position')
-    .order('created_at')
+/**
+ * Lista produtos. Sem argumento: todos (painel). Com `listId: null`: só a
+ * lista principal. Com um id: só aquela lista privada.
+ */
+export async function listProducts(scope?: { listId: string | null }): Promise<Product[]> {
+  let query = getDb().from('products').select(PRODUCT_SELECT)
+  if (scope) query = scope.listId === null ? query.is('list_id', null) : query.eq('list_id', scope.listId)
+  const { data, error } = await query.order('position').order('created_at')
   if (error) throw fromDbError(error)
   return (data as ProductRow[]).map(mapProduct)
 }
@@ -31,6 +33,7 @@ async function nextProductPosition(): Promise<number> {
 
 function productColumns(input: ProductInput) {
   return {
+    list_id: input.listId,
     name: input.name,
     description: input.description,
     image_url: input.imageUrl,
@@ -151,6 +154,7 @@ export async function duplicateProduct(id: string): Promise<string> {
   const { data, error } = await db
     .from('products')
     .insert({
+      list_id: p.listId,
       name: `${p.name} (cópia)`.slice(0, 160),
       description: p.description,
       image_url: p.imageUrl,
@@ -183,8 +187,13 @@ export async function duplicateProduct(id: string): Promise<string> {
   return newId
 }
 
+/** Reordena dentro da lista do produto; as outras listas não são afetadas. */
 export async function moveProduct(id: string, direction: 'up' | 'down' | 'top' | 'bottom'): Promise<void> {
-  const { data, error } = await getDb().from('products').select('id').order('position').order('created_at')
+  const product = await getProduct(id)
+  if (!product) throw new AppError('NOT_FOUND', 'Produto não encontrado.')
+  let query = getDb().from('products').select('id')
+  query = product.listId === null ? query.is('list_id', null) : query.eq('list_id', product.listId)
+  const { data, error } = await query.order('position').order('created_at')
   if (error) throw fromDbError(error)
   const ids = (data as { id: string }[]).map((r) => r.id)
   const index = ids.indexOf(id)

@@ -119,7 +119,7 @@ describe('integridade e permissões', () => {
     const r = await db.query<{ relname: string; relrowsecurity: boolean }>(
       "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'",
     )
-    expect(r.rows.length).toBe(11)
+    expect(r.rows.length).toBe(12)
     expect(r.rows.every((t) => t.relrowsecurity)).toBe(true)
     const grants = await one<{ n: number }>(
       "select count(*)::int n from information_schema.role_table_grants where grantee in ('anon','authenticated') and table_schema = 'public'",

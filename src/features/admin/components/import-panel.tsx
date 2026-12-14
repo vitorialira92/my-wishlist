@@ -49,7 +49,7 @@ export function ImportPanel() {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[14px] text-taupe">
-        Colunas aceitas: <strong>nome</strong> (obrigatória), descricao, categoria, subcategoria, imagem, preco_referencia, status, links (vários separados por “|”). O
+        Colunas aceitas: <strong>nome</strong> (obrigatória), lista (nome de uma lista privada; vazia = lista principal), descricao, categoria, subcategoria, imagem, preco_referencia, status, links (vários separados por “|”). O
         CSV exportado em “Produtos” serve de modelo.
       </p>
       <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-xs border border-dashed border-stone/60 bg-white/40 px-4 py-6 text-center hover:border-espresso">
